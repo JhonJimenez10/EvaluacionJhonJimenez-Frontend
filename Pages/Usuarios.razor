@@ -1,0 +1,105 @@
+﻿@page "/usuarios"
+@inject HttpClient Http
+
+<PageTitle>Usuarios Externos</PageTitle>
+
+<h1>Usuarios Externos - Implementación 2</h1>
+
+<div class="row mb-3">
+    <div class="col-md-12">
+        <button class="btn btn-success btn-lg" @onclick="CargarUsuarios">
+            👥 Cargar Usuarios desde API Externa
+        </button>
+    </div>
+</div>
+
+@if (cargando)
+{
+    <div class="text-center">
+        <div class="spinner-border text-success" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        <p>Consultando API externa...</p>
+    </div>
+}
+else if (usuarios != null && usuarios.Any())
+{
+    <div class="row">
+        @foreach (var user in usuarios)
+        {
+            <div class="col-md-6 mb-4">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5>👤 @user.Name</h5>
+                    </div>
+                    <div class="card-body">
+                        <p><strong>Email:</strong> @user.Email</p>
+                        <p><strong>Teléfono:</strong> @user.Phone</p>
+                        <p><strong>Website:</strong> @user.Website</p>
+                        
+                        @if (user.Address != null)
+                        {
+                            <hr />
+                            <h6>📍 Dirección:</h6>
+                            <p>@user.Address.Street, @user.Address.Suite<br />
+                               @user.Address.City, @user.Address.Zipcode</p>
+                        }
+                        
+                        @if (user.Company != null)
+                        {
+                            <hr />
+                            <h6>🏢 Empresa:</h6>
+                            <p><strong>@user.Company.Name</strong><br />
+                               <em>@user.Company.CatchPhrase</em></p>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+@code {
+    private List<Usuario>? usuarios;
+    private bool cargando = false;
+
+    private async Task CargarUsuarios()
+    {
+        try
+        {
+            cargando = true;
+            usuarios = await Http.GetFromJsonAsync<List<Usuario>>("http://localhost:8080/api/external/users");
+            cargando = false;
+        }
+        catch (Exception ex)
+        {
+            cargando = false;
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    public class Usuario
+    {
+        public long Id { get; set; }
+        public string Name { get; set; } = "";
+        public string Email { get; set; } = "";
+        public string Phone { get; set; } = "";
+        public string Website { get; set; } = "";
+        public Address? Address { get; set; }
+        public Company? Company { get; set; }
+    }
+
+    public class Address
+    {
+        public string Street { get; set; } = "";
+        public string Suite { get; set; } = "";
+        public string City { get; set; } = "";
+        public string Zipcode { get; set; } = "";
+    }
+
+    public class Company
+    {
+        public string Name { get; set; } = "";
+        public string CatchPhrase { get; set; } = "";
+    }
+}

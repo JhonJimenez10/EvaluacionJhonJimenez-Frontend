@@ -1,0 +1,95 @@
+﻿@page "/posts"
+@inject HttpClient Http
+
+<PageTitle>Posts API</PageTitle>
+
+<h1>Posts API - Implementación 1</h1>
+
+<div class="row mb-4">
+    <div class="col-md-12">
+        <button class="btn btn-primary btn-lg" @onclick="RecargarPosts">
+            🔄 Recargar Posts desde API Externa
+        </button>
+        
+        @if (!string.IsNullOrEmpty(mensajeRecarga))
+        {
+            <div class="alert alert-success mt-3">
+                @mensajeRecarga
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-12">
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5>Consultar Títulos por Usuario ID</h5>
+            </div>
+            <div class="card-body">
+                <div class="input-group mb-3">
+                    <span class="input-group-text">User ID:</span>
+                    <input type="number" class="form-control" @bind="userId" min="1" max="10" />
+                    <button class="btn btn-info" @onclick="ConsultarTitulos">Buscar Títulos</button>
+                </div>
+
+                @if (cargando)
+                {
+                    <div class="text-center">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Cargando...</span>
+                        </div>
+                    </div>
+                }
+                else if (titulos != null && titulos.Any())
+                {
+                    <div class="alert alert-primary">
+                        <strong>Se encontraron @titulos.Count títulos para el usuario @userId:</strong>
+                    </div>
+                    
+                    <ul class="list-group">
+                        @foreach (var titulo in titulos)
+                        {
+                            <li class="list-group-item">📄 @titulo</li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private int userId = 1;
+    private List<string>? titulos;
+    private string mensajeRecarga = "";
+    private bool cargando = false;
+
+    private async Task RecargarPosts()
+    {
+        try
+        {
+            var response = await Http.GetStringAsync("http://localhost:8080/api/v1/posts/reload");
+            mensajeRecarga = "✓ Posts recargados exitosamente desde la API externa";
+        }
+        catch (Exception ex)
+        {
+            mensajeRecarga = $"Error al recargar: {ex.Message}";
+        }
+    }
+
+    private async Task ConsultarTitulos()
+    {
+        try
+        {
+            cargando = true;
+            titulos = await Http.GetFromJsonAsync<List<string>>($"http://localhost:8080/api/v1/posts/titles/{userId}");
+            cargando = false;
+        }
+        catch (Exception ex)
+        {
+            cargando = false;
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+}

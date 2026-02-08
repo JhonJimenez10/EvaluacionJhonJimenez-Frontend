@@ -1,0 +1,132 @@
+﻿@page "/ejercicios"
+@inject HttpClient Http
+
+<PageTitle>Ejercicios Algorítmicos</PageTitle>
+
+<h1>Ejercicios Algorítmicos</h1>
+
+<div class="row">
+    <!-- Ejercicio 1: SOMOS BA -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-primary text-white">
+                <h5>Ejercicio 1: SOMOS BA</h5>
+            </div>
+            <div class="card-body">
+                <p>Números del 1 al 100 con sustituciones</p>
+                <button class="btn btn-primary" @onclick="CargarEjercicio1">Ejecutar</button>
+                
+                @if (resultado1 != null)
+                {
+                    <div class="mt-3" style="max-height: 300px; overflow-y: auto;">
+                        @foreach (var item in resultado1)
+                        {
+                            <span class="badge bg-secondary m-1">@item</span>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Ejercicio 2: Anagramas -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-success text-white">
+                <h5>Ejercicio 2: Anagramas</h5>
+            </div>
+            <div class="card-body">
+                <input type="text" class="form-control mb-2" @bind="palabra1" placeholder="Palabra 1" />
+                <input type="text" class="form-control mb-2" @bind="palabra2" placeholder="Palabra 2" />
+                <button class="btn btn-success" @onclick="VerificarAnagramas">Verificar</button>
+                
+                @if (!string.IsNullOrEmpty(resultadoAnagrama))
+                {
+                    <div class="alert alert-info mt-3">
+                        <strong>Resultado:</strong> @resultadoAnagrama
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Ejercicio 3: Ordenar Arreglo -->
+    <div class="col-md-4 mb-4">
+        <div class="card">
+            <div class="card-header bg-warning text-dark">
+                <h5>Ejercicio 3: Ordenar Arreglo</h5>
+            </div>
+            <div class="card-body">
+                <p>Arreglo: [50,5,10,36,25,85,23,65]</p>
+                <button class="btn btn-warning" @onclick="CargarEjercicio3">Ordenar</button>
+                
+                @if (resultado3 != null)
+                {
+                    <div class="alert alert-success mt-3">
+                        <strong>Ordenado:</strong><br />
+                        [@string.Join(", ", resultado3.ArregloOrdenado)]
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@code {
+    private string[]? resultado1;
+    private string palabra1 = "ACUERDO";
+    private string palabra2 = "ECUADOR";
+    private string resultadoAnagrama = "";
+    private Ejercicio3Response? resultado3;
+
+    private async Task CargarEjercicio1()
+    {
+        try
+        {
+            resultado1 = await Http.GetFromJsonAsync<string[]>("http://localhost:8080/api/ejercicios/1");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    private async Task VerificarAnagramas()
+    {
+        try
+        {
+            var response = await Http.GetFromJsonAsync<AnagramaResponse>(
+                $"http://localhost:8080/api/ejercicios/2?palabra1={palabra1}&palabra2={palabra2}");
+            
+            resultadoAnagrama = response?.SonAnagramas == true 
+                ? $"✓ '{palabra1}' y '{palabra2}' SÍ son anagramas" 
+                : $"✗ '{palabra1}' y '{palabra2}' NO son anagramas";
+        }
+        catch (Exception ex)
+        {
+            resultadoAnagrama = $"Error: {ex.Message}";
+        }
+    }
+
+    private async Task CargarEjercicio3()
+    {
+        try
+        {
+            resultado3 = await Http.GetFromJsonAsync<Ejercicio3Response>("http://localhost:8080/api/ejercicios/3");
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Error: {ex.Message}");
+        }
+    }
+
+    public class AnagramaResponse
+    {
+        public bool SonAnagramas { get; set; }
+    }
+
+    public class Ejercicio3Response
+    {
+        public int[] ArregloOrdenado { get; set; } = Array.Empty<int>();
+    }
+}
